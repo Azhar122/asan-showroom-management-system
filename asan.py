@@ -3,8 +3,31 @@
 from tkinter import *
 from tkinter import Label, Tk
 from tkinter.tix import *
+import os
 import mysql.connector as c
 import tkinter.messagebox as MessageBox
+
+
+DB_HOST = "localhost"
+DB_USER = "root"
+DB_PASSWORD = os.environ.get("ASAN_DB_PASSWORD", "root")
+DB_NAME = "azhar"
+
+
+def get_connection(database=DB_NAME):
+    config = {
+        "host": DB_HOST,
+        "user": DB_USER,
+        "passwd": DB_PASSWORD,
+    }
+    if database:
+        config["database"] = database
+    return c.connect(**config)
+
+
+def clear_entries(*entries):
+    for entry in entries:
+        entry.delete(0, END)
 
 
 #main functions
@@ -42,18 +65,17 @@ def Customer():
 
 
     
-          con=c.connect(host="localhost",user="root",passwd="root",database="azhar")
+          con=get_connection()
           mycursor=con.cursor()
-          mycursor.execute("insert into customer values('"+eid+"' , '"+ name+"' , '"+ phno +"' , '"+ email+"' , '"+ address +"','"+car+"')")
+          mycursor.execute(
+              "insert into customer values(%s, %s, %s, %s, %s, %s)",
+              (eid, name, phno, email, address, car)
+          )
           con.commit()
 
-          t_eid.delete(0, len(eid))
-          t_name.delete(0, len(name))
-          t_phno.delete(0, len(phno))
-          t_email.delete(0, len(email))
-          t_address.delete(0, len(address))
-          t_car.delete(0, len(car))
+          clear_entries(t_eid, t_name, t_phno, t_email, t_address, t_car)
           MessageBox.showinfo("Automobile Showroom Management System","REGISTERED SUCCESSFULLY!!")
+          con.close()
 
 
 #delete
@@ -73,17 +95,12 @@ def Customer():
     if(eid == ""):
         MessageBox.showinfo("Delete Status", "ID is required")
     else: 
-        con = c.connect(host="localhost", user="root", passwd="root", database="azhar")
+        con = get_connection()
         mycursor = con.cursor()
-        mycursor.execute("Delete from customer where  CID='"+eid +"'")
-        mycursor.execute("commit");
+        mycursor.execute("Delete from customer where CID=%s", (eid,))
+        con.commit()
 
-        t_eid.delete(0, len(eid))
-        t_name.delete(0, len(name))
-        t_phno.delete(0, len(phno))
-        t_email.delete(0, len(email))
-        t_address.delete(0, len(address))
-        t_car.delete(0, len(car))
+        clear_entries(t_eid, t_name, t_phno, t_email, t_address, t_car)
         MessageBox.showinfo("Delete Status", "Deleted Successfully");
         con.close()
 
@@ -104,10 +121,16 @@ def Customer():
     if(eid =="" or name=="" or phno=="" or email=="" or address=="" or car==""):
         MessageBox.showinfo("Update Information", "All fields are required")
     else:
-        con = c.connect(host="localhost", user="root", passwd="root", database="azhar")
+        con = get_connection()
         mycursor = con.cursor()
-        mycursor.execute("Update customer set Cname= '"+ name+"' , CPhno='"+ phno +"' , CEmail='"+ email+"' , CAdd'"+ address +"',Car='"+car+"' where CID='"+eid +"' ")
+        mycursor.execute(
+            "Update customer set Cname=%s, CPhno=%s, CEmail=%s, CAdd=%s, Car=%s where CID=%s",
+            (name, phno, email, address, car, eid)
+        )
         con.commit()
+        clear_entries(t_eid, t_name, t_phno, t_email, t_address, t_car)
+        MessageBox.showinfo("Update Information", "Updated Successfully")
+        con.close()
 
  #search
  def search():
@@ -126,9 +149,9 @@ def Customer():
             MessageBox.showinfo("Automobile Showroom Management System","Employee ID must be entered to obtained the registered details")
       else:
             listbox = Listbox(root)
-            con=c.connect(host="localhost",user="root",passwd="root",database="azhar")
+            con=get_connection()
             mycursor=con.cursor()
-            mycursor.execute("select * from customer where CID='"+ t_eid.get() +"'")
+            mycursor.execute("select * from customer where CID=%s", (t_eid.get(),))
             rows=mycursor.fetchall()
             
             for x in rows:
@@ -230,6 +253,7 @@ def staff():
             Empid=int(t_Empid.get())
         except ValueError:
             MessageBox.showinfo("Automobile Showroom Management System","Error!!")
+            return
 
         Empid=t_Empid.get()
         name=t_name.get()
@@ -242,21 +266,20 @@ def staff():
         if(Empid=="" or name=="" or age=="" or Hidt=="" or Desig=="" ):
             
             MessageBox.showinfo("Automobile Showroom Management System","All fields are required")
-        elif (age<='17'):
+        elif (int(age) < 18):
             
             MessageBox.showinfo("Automobile Showroom Management System","Your age must be 18 or above")
         else:
-            con = c.connect(host="localhost",user="root", password="root", database="azhar")
+            con = get_connection()
             cursor = con.cursor()
-            cursor.execute("insert into admin values('"+Empid+"' , '"+name+"' , '"+age+"' , '"+ Hidt+"' , '"+Desig +"')")
+            cursor.execute(
+                "insert into admin values(%s, %s, %s, %s, %s)",
+                (Empid, name, age, Hidt, Desig)
+            )
             con.commit()
             
             
-            t_name.delete(0, len(name))
-            t_age.delete(0, len(age))
-            t_Hidt.delete(0, len(Hidt))
-            t_Empid.delete(0, len(Empid))
-            t_Desig.delete(0, len(Desig))
+            clear_entries(t_Empid, t_name, t_age, t_Hidt, t_Desig)
             MessageBox.showinfo("Automobile Showroom Management System", "Registration Succesful")
             con.close()
 
@@ -274,6 +297,7 @@ def staff():
             Empid=int(t_Empid.get())
         except ValueError:
             MessageBox.showinfo("Automobile Showroom Management System","ERROR!!")
+            return
 
         Empid = t_Empid.get()
         name = t_name.get()
@@ -284,24 +308,20 @@ def staff():
         if(Empid==""):
             MessageBox.showinfo("Automobile Showroom Management System","Employee ID must be entered to update any infomation")
 
-        elif(age<='17'):
+        elif(int(age) < 18):
             MessageBox.showinfo("Automobile Showroom Management System","Age cannot be updated to less than 18")
       
             
         else:
-            con=c.connect(host="localhost", user="root",password="root",database="azhar")
+            con=get_connection()
             cursor=con.cursor()
-            cursor.execute("update admin set name='"+ ename +"' where Empid='"+ eid +"'")
-            cursor.execute("update admin set age='"+ age +"' where Empid='"+ eid +"'")
-            cursor.execute("update admin set HiD='"+ hdate +"' where Empid='"+ eid +"'")
-            cursor.execute("update admin set Desig='" + desgn + "' where Empid='" + eid + "'")
+            cursor.execute(
+                "update admin set Name=%s, Age=%s, HiD=%s, Desig=%s where EmpID=%s",
+                (name, age, Hidt, Desig, Empid)
+            )
             con.commit()
 
-            t_name.delete(0, len(name))
-            t_age.delete(0, len(age))
-            t_Hidt.delete(0, len(Hidt))
-            t_Empid.delete(0, len(Empid))
-            t_Desig.delete(0, len(Desig))
+            clear_entries(t_Empid, t_name, t_age, t_Hidt, t_Desig)
             MessageBox.showinfo("Automobile Showroom Management System","Information updated successfully")
             con.close()
 
@@ -319,14 +339,15 @@ def staff():
             Empid = int(t_Empid.get())
         except ValueError:
             MessageBox.showinfo("Automobile Showroom Management System", "ERROR!")
+            return
 
         if (Empid == ""):
             MessageBox.showinfo("Automobile Showroom Management System","Employee ID must be entered to obtained the registered details")
         else:
             listbox = Listbox(root)
-            con = c.connect(host="localhost", user="root", passwd="root", database="azhar")
+            con = get_connection()
             mycursor = con.cursor()
-            mycursor.execute("select * from admin where EmpID='" + t_Empid.get() + "'")
+            mycursor.execute("select * from admin where EmpID=%s", (t_Empid.get(),))
             rows = mycursor.fetchall()
 
             for x in rows:
@@ -405,68 +426,66 @@ def cars():
  def register():
 
     try:
-        eid=int(t_eid.get())
+        int(t_crid.get())
+        int(t_nosold.get())
+        float(t_price.get())
     except ValueError:
         MessageBox.showinfo("Automobile Showroom Management System","Error!!")
+        return
 
-    crid  = t_Crno.get()
-    cmpy = t_company.get()
-    phno = t_model.get()
-    type = t_type.get()
+    crid  = t_crid.get()
+    cmpy = t_cmpy.get()
+    model = t_model.get()
+    car_type = t_type.get()
     nosold = t_nosold.get()
     price = t_price.get()
 
 
-    if(eid ==""or name=="" or phno =="" or email=="" or address=="" or car==""):
+    if(crid ==""or cmpy=="" or model =="" or car_type=="" or nosold=="" or price==""):
             
             MessageBox.showinfo("Automobile Showroom Management System","All fields are required")
     else:
 
 
     
-          con=c.connect(host="localhost",user="root",passwd="root",database="azhar")
+          con=get_connection()
           mycursor=con.cursor()
-          mycursor.execute("insert into customer values('"+Crno+"' , '"+ company+"' , '"+ model +"' , '"+ type+"' , '"+ nosold +"','"+price+"')")
+          mycursor.execute(
+              "insert into cars values(%s, %s, %s, %s, %s, %s)",
+              (crid, cmpy, model, car_type, nosold, price)
+          )
           con.commit()
 
-          t_eid.delete(0, len(eid))
-          t_name.delete(0, len(name))
-          t_phno.delete(0, len(phno))
-          t_email.delete(0, len(email))
-          t_address.delete(0, len(address))
-          t_car.delete(0, len(car))
+          clear_entries(t_crid, t_cmpy, t_model, t_type, t_nosold, t_price)
           MessageBox.showinfo("Automobile Showroom Management System","REGISTERED SUCCESSFULLY!!")
+          con.close()
 
 
 #delete
  def delete():
 
     try:
-        eid=int(t_eid.get())
+        int(t_crid.get())
     except ValueError:
         MessageBox.showinfo("Automobile Showroom Management System","Error!!")
+        return
 
-    crid  = t_Crno.get()
-    cmpy = t_company.get()
-    phno = t_model.get()
-    type = t_type.get()
+    crid  = t_crid.get()
+    cmpy = t_cmpy.get()
+    model = t_model.get()
+    car_type = t_type.get()
     nosold = t_nosold.get()
     price = t_price.get()
     
-    if(eid == ""):
+    if(crid == ""):
         MessageBox.showinfo("Delete Status", "ID is required")
     else: 
-        con = c.connect(host="localhost", user="root", passwd="root", database="azhar")
+        con = get_connection()
         mycursor = con.cursor()
-        mycursor.execute("Delete from customer where  CID='"+Crid +"'")
-        mycursor.execute("commit");
+        mycursor.execute("Delete from cars where CarID=%s", (crid,))
+        con.commit()
 
-        t_Crno.delete(0, len(eid))
-        t_company.delete(0, len(name))
-        t_model.delete(0, len(phno))
-        t_type.delete(0, len(email))
-        t_nosold.delete(0, len(address))
-        t_price.delete(0, len(car))
+        clear_entries(t_crid, t_cmpy, t_model, t_type, t_nosold, t_price)
         MessageBox.showinfo("Delete Status", "Deleted Successfully");
         con.close()
 
@@ -477,20 +496,26 @@ def cars():
 #update
 
  def update():
-    crid  = t_Crno.get()
-    cmpy = t_company.get()
-    phno = t_model.get()
-    type = t_type.get()
+    crid  = t_crid.get()
+    cmpy = t_cmpy.get()
+    model = t_model.get()
+    car_type = t_type.get()
     nosold = t_nosold.get()
     price = t_price.get()
 
-    if(eid =="" or name=="" or phno=="" or email=="" or address=="" or car==""):
+    if(crid =="" or cmpy=="" or model=="" or car_type=="" or nosold=="" or price==""):
         MessageBox.showinfo("Update Information", "All fields are required")
     else:
-        con = c.connect(host="localhost", user="root", passwd="root", database="azhar")
+        con = get_connection()
         mycursor = con.cursor()
-        mycursor.execute("Update customer set nosold='"+CrNo+"'")
+        mycursor.execute(
+            "Update cars set Company=%s, Model=%s, Type=%s, NoSold=%s, Price=%s where CarID=%s",
+            (cmpy, model, car_type, nosold, price, crid)
+        )
         con.commit()
+        clear_entries(t_crid, t_cmpy, t_model, t_type, t_nosold, t_price)
+        MessageBox.showinfo("Update Information", "Updated Successfully")
+        con.close()
 
  #search
  def search():
@@ -498,20 +523,21 @@ def cars():
       root.title("Info")
       root.geometry("200x200")
 
-      eid=t_eid.get()
+      crid=t_crid.get()
 
       try:
-            eid=int(t_eid.get())
+            int(t_crid.get())
       except ValueError:
             MessageBox.showinfo("Automobile Showroom Management System","ERROR!")
+            return
       
-      if(eid==""):
-            MessageBox.showinfo("Automobile Showroom Management System","Employee ID must be entered to obtained the registered details")
+      if(crid==""):
+            MessageBox.showinfo("Automobile Showroom Management System","Car ID must be entered to obtain the registered details")
       else:
             listbox = Listbox(root)
-            con=c.connect(host="localhost",user="root",passwd="root",database="azhar")
+            con=get_connection()
             mycursor=con.cursor()
-            mycursor.execute("select * from customer where CID='"+ t_CrNo.get() +"'")
+            mycursor.execute("select * from cars where CarID=%s", (crid,))
             rows=mycursor.fetchall()
             
             for x in rows:
@@ -522,7 +548,7 @@ def cars():
                   listbox.insert(0,"NO. OF UNITS SOLD:", x[4])
                   listbox.insert(0,"PRICE:", x[5])
                   listbox.pack()
-            t_CrNod.delete(0, 'end')  
+            t_crid.delete(0, 'end')
             
             con.close()
       root.mainloop()
@@ -530,22 +556,22 @@ def cars():
  def show():
     root= Tk()
     root.title("Info")
-    root.geometry("200x200")
+    root.geometry("500x300")
 
       
-    con = c.connect(host = "localhost", user = "root", passwd = "root", database = "azhar")
+    con = get_connection()
     mycursor = con.cursor()
     listbox=Listbox(root)
-    listbox.place(x=290,y=30)
+    listbox.place(x=20,y=20,width=460,height=250)
     mycursor.execute("select * from cars")
-    rows = mycursor.fetchall
-    listbox.delete(0, list.size())
+    rows = mycursor.fetchall()
+    listbox.delete(0, END)
 
     for row in rows:
-        insertdata = str(row[0])+ '      '+ row[1]
-        listbox.insert(list.size()+1, insertdata)
+        insertdata = str(row[0])+ '      '+ row[1]+ '      '+ row[2]
+        listbox.insert(END, insertdata)
 
-    con.close
+    con.close()
                          
 
         
@@ -750,7 +776,7 @@ def login_sucess():
     Label(login_success_screen, text="Login Success").pack()
     Button(login_success_screen, text="OK", command=delete_login_success).pack()
     main_window()
-    login_screen.destroy
+    login_screen.destroy()
  
 #popup for login invalid password
  
@@ -803,7 +829,7 @@ def main_account_screen():
     
 def initialize_database():
     # Connect to MySQL server (without specifying database)
-    con = c.connect(host="localhost", user="root", passwd="root")
+    con = get_connection(database=None)
     mycursor = con.cursor()
     
     # Create database if it does not exist
