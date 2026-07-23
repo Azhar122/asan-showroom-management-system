@@ -117,7 +117,7 @@ The app creates the `azhar` database and required tables automatically when it s
 From this folder:
 
 ```powershell
-python ".\ASAN (2).py"
+python ".\asan.py"
 ```
 
 If the app cannot connect, check that MySQL is running and that the password is correct.
