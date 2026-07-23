@@ -80,4 +80,44 @@ Stores:
 The main Python program is:
 
 ```text
-ASAN (2).py
+asan.py
+
+Requirements
+
+- Python 3
+- MySQL Server
+- `mysql-connector-python`
+
+Install the connector if needed:
+
+```powershell
+pip install mysql-connector-python
+```
+
+## MySQL Setup
+
+Start MySQL first. The app connects with:
+
+```text
+host: localhost
+user: root
+database: azhar
+```
+
+The default password in the app is `root`. To use another password without editing the file, set it before running:
+
+```powershell
+$env:ASAN_DB_PASSWORD = "your_password"
+```
+
+The app creates the `azhar` database and required tables automatically when it starts.
+
+## Run
+
+From this folder:
+
+```powershell
+python ".\ASAN (2).py"
+```
+
+If the app cannot connect, check that MySQL is running and that the password is correct.
