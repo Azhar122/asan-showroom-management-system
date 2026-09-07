@@ -1,7 +1,5 @@
 # ASAN Automobile Showroom Management System
 
-# ASAN Automobile Showroom Management System
-
 ASAN is a desktop-based automobile showroom management project created in 2022 as a Class 12 CBSE Computer Science project.
 
 The main purpose of this project was to learn how Python can be connected with MySQL and used to create a graphical application for managing showroom records.
@@ -83,7 +81,7 @@ Stores information about cars:
 The main Python program is:
 
 ```text
-ASAN (2).py
+asan.py
 
 ## Requirements
 
@@ -120,7 +118,7 @@ The app creates the `azhar` database and required tables automatically when it s
 From this folder:
 
 ```powershell
-python ".\ASAN (2).py"
+python ".\asan.py"
 ```
 
 If the app cannot connect, check that MySQL is running and that the password is correct.
